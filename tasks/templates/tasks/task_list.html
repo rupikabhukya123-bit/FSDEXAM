@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+    <title>Task Management System</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+            margin: 40px;
+        }
+
+        .container {
+            width: 700px;
+            margin: auto;
+        }
+
+        .task {
+            background: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+        }
+
+        button {
+            padding: 8px 15px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        .completed {
+            text-decoration: line-through;
+            color: gray;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Task Management System</h1>
+
+    <h2>Add New Task</h2>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Add Task
+        </button>
+
+    </form>
+
+    <hr>
+
+    <h2>All Tasks</h2>
+
+    <div id="task-container">
+
+        {% for task in tasks %}
+
+        <div class="task" id="task-{{ task.id }}">
+
+            <h3 id="title-{{ task.id }}"
+                class="{% if task.is_completed %}completed{% endif %}">
+
+                {{ task.title }}
+
+            </h3>
+
+            <p>
+                {{ task.description }}
+            </p>
+
+            <p>
+                <b>Due Date:</b> {{ task.due_date }}
+            </p>
+
+            <p>
+                <b>Status:</b>
+
+                <span id="status-{{ task.id }}">
+
+                    {% if task.is_completed %}
+                        Completed
+                    {% else %}
+                        Pending
+                    {% endif %}
+
+                </span>
+            </p>
+
+            {% if not task.is_completed %}
+
+            <button onclick="completeTask({{ task.id }})">
+                Mark Complete
+            </button>
+
+            {% endif %}
+
+            <button onclick="deleteTask({{ task.id }})">
+                Delete
+            </button>
+
+        </div>
+
+        {% empty %}
+
+        <p>No tasks available.</p>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+
+<script>
+
+function getCookie(name) {
+
+    let cookieValue = null;
+
+    if (document.cookie && document.cookie !== '') {
+
+        const cookies = document.cookie.split(';');
+
+        for (let cookie of cookies) {
+
+            cookie = cookie.trim();
+
+            if (cookie.substring(0, name.length + 1)
+                === name + '=') {
+
+                cookieValue = decodeURIComponent(
+                    cookie.substring(name.length + 1)
+                );
+
+                break;
+            }
+        }
+    }
+
+    return cookieValue;
+}
+
+
+// MARK COMPLETE USING AJAX
+
+function completeTask(taskId) {
+
+    fetch(`/tasks/complete/${taskId}/`, {
+
+        method: 'POST',
+
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+
+    })
+
+    .then(response => response.json())
+
+    .then(data => {
+
+        if (data.success) {
+
+            document.getElementById(
+                `status-${taskId}`
+            ).innerText = 'Completed';
+
+            document.getElementById(
+                `title-${taskId}`
+            ).classList.add('completed');
+
+        }
+
+    });
+}
+
+
+// DELETE USING AJAX
+
+function deleteTask(taskId) {
+
+    fetch(`/tasks/delete/${taskId}/`, {
+
+        method: 'POST',
+
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+
+    })
+
+    .then(response => response.json())
+
+    .then(data => {
+
+        if (data.success) {
+
+            document.getElementById(
+                `task-${taskId}`
+            ).remove();
+
+        }
+
+    });
+}
+
+</script>
+
+</body>
+</html>
